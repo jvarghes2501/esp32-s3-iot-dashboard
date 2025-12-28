@@ -8,9 +8,8 @@
 #include "lwip/netdb.h"
 //#include "app_nvs.h"
 #include "rgb_led.h"
-//#include "tasks_common.h"
 #include "wifi_app.h"
-
+#include "http_server.h"
 static const char* TAG = "wifi_app";
 
 //wifi application callback
@@ -202,6 +201,7 @@ static void wifi_app_task (void *pvParameters)
                 case WIFI_APP_MSG_START_HTTP_SERVER:
                     ESP_LOGI(TAG, "Starting HTTP server...");
                     rgb_http_server_start();
+                    http_server_start();
                     break;
                 case WIFI_APP_MSG_CONNECTING_FROM_HTTP_SERVER:
                     ESP_LOGI(TAG, "Connecting to AP from HTTP server request...");
@@ -236,6 +236,6 @@ void wifi_app_start(void)
     esp_log_level_set("wifi", ESP_LOG_NONE);
 
     wifi_app_task_queue_handle = xQueueCreate(3, sizeof(wifi_app_msg_t));
-    xTaskCreatePinnedToCore(&wifi_app_task, "wifi_app_task", 4096, NULL, 5, NULL, 0);
+    xTaskCreatePinnedToCore(&wifi_app_task, "wifi_app_task", WIFI_APP_TASK_STACK_SIZE, NULL, WIFI_APP_TASK_PRIORITY, NULL, WIFI_APP_TASK_CORE_ID);
 
 }

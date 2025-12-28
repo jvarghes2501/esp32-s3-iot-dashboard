@@ -1,0 +1,47 @@
+#include "freertos/FreeRTOS.h"
+
+#define HTTP_SERVER_TASK_STACK_SIZE                 8192
+#define HTTP_SERVER_TASK_PRIORITY                   4
+#define HTTP_SERVER_TASK_CORE_ID                    0
+
+#define HTTP_SERVER_MONITOR_STACK_SIZE              4096
+#define HTTP_SERVER_MONITOR_TASK_PRIORITY           3
+#define HTTP_SERVER_MONITOR_TASK_CORE_ID            0
+
+/*
+Message for server
+*/
+typedef enum
+{
+    HTTP_WIFI_CONNECTED_INIT = 0, 
+    HTTP_WIFI_CONNECT_SUCCESS, 
+    HTTP_WIFI_CONNECT_FAILED,
+    HTTP_OTA_UPDATE_SUCCESS, 
+    HTTP_OTA_UPDATE_FAILED,
+    HTTP_OTA_UPDATE_INIT
+} http_server_msg_e; 
+
+/*
+message queue structure
+*/
+typedef struct 
+{
+    http_server_msg_e msg_id;
+}http_server_queue_message_t;
+
+/*
+send message to queue function
+*/
+BaseType_t http_server_send_message_to_queue(http_server_msg_e msg_id);
+
+
+/*
+function to start http server
+*/
+void http_server_start(void);
+
+/*
+function to stop http server
+*/
+void http_server_stop(void);
+

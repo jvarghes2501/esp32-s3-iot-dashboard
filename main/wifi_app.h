@@ -24,6 +24,12 @@ Wifi application configuration settings
 #define WIFI_STA_POWER_SAVE_MODE          WIFI_PS_NONE
 #define WIFI_RETRY_MAX_COUNT                5
 
+//task related settings
+#define WIFI_APP_TASK_STACK_SIZE            4096
+#define WIFI_APP_TASK_PRIORITY              5
+#define WIFI_APP_TASK_CORE_ID               0
+
+
 extern esp_netif_t* wifi_ap_netif;
 extern esp_netif_t* wifi_sta_netif;
 
