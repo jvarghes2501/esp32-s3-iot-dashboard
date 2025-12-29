@@ -4,7 +4,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/queue.h"
-
+#include "esp_ota_ops.h"
+#include "sys/param.h"
 #include "wifi_app.h"
 #include "http_server.h"
 
@@ -19,6 +20,21 @@ static TaskHandle_t http_server_monitor_task_handle = NULL;
 //queue handle for main events handling
 static QueueHandle_t http_server_queue_handle = NULL;
 
+
+//firmware update status
+static int g_ota_update_status = OTA_UPDATE_PENDING;
+
+/*
+ESP32 timer config
+*/
+const esp_timer_create_args_t firmware_update_reset_args = {
+    .callback = &http_server_firmware_update_reset_callback,
+    .name = "firmware_update_reset_timer", 
+    .arg = NULL,
+    .dispatch_method = ESP_TIMER_TASK
+};
+esp_timer_handle_t firmware_update_reset_timer;
+
 //embeded files 
 extern const uint8_t index_html_start[]                     asm("_binary_index_html_start");
 extern const uint8_t index_html_end[]                       asm("_binary_index_html_end");
@@ -30,6 +46,24 @@ extern const uint8_t favicon_ico_start[]			        asm("_binary_favicon_ico_star
 extern const uint8_t favicon_ico_end[]				        asm("_binary_favicon_ico_end");
 extern const uint8_t jquery_3_3_1_min_js_start[]            asm("_binary_jquery_3_3_1_min_js_start");
 extern const uint8_t jquery_3_3_1_min_js_end[]              asm("_binary_jquery_3_3_1_min_js_end");
+
+/*
+check the g_firmware_update_status variable and restart the esp if the firmware update was successful
+*/
+static void http_server_firmware_update_reset(void)
+{
+    if(g_ota_update_status == OTA_UPDATE_SUCCESS)
+    {
+        ESP_LOGI(TAG, "Firmware update successful, restarting ESP32...");
+        ESP_ERROR_CHECK( esp_timer_create(&firmware_update_reset_args, &firmware_update_reset_timer) );
+        ESP_ERROR_CHECK(esp_timer_start_once(firmware_update_reset_timer, 8000000));  //8 second delay before restart
+    }
+    else
+    {
+        ESP_LOGI(TAG, "Firmware update not successful, not restarting ESP32");
+    }
+}
+
 
 /*
 HTTP server monitor task is used to track http server events
@@ -53,14 +87,14 @@ static void http_server_monitor_task(void *pvParameters)
                 case HTTP_WIFI_CONNECT_FAILED:
                     ESP_LOGI(TAG, "HTTP server monitor task: WIFI connection failed, stopping HTTP server");
                     break;
-                case HTTP_OTA_UPDATE_INIT:
-                    ESP_LOGI(TAG, "HTTP server monitor task: OTA update initiated");
-                    break;
                 case HTTP_OTA_UPDATE_SUCCESS:
                     ESP_LOGI(TAG, "HTTP server monitor task: OTA update success");
+                    g_ota_update_status = OTA_UPDATE_SUCCESS;
+                    http_server_firmware_update_reset();
                     break;
                 case HTTP_OTA_UPDATE_FAILED:
                     ESP_LOGI(TAG, "HTTP server monitor task: OTA update failed");
+                    g_ota_update_status = OTA_UPDATE_FAILED;
                     break;
                 default:
                     ESP_LOGW(TAG, "HTTP server monitor task: Unknown message ID");
@@ -126,6 +160,114 @@ static esp_err_t favicon_ico_get_handler(httpd_req_t *req)
 }
 
 /*
+OTA status handler responds with firmware update status and date/time when page is requested
+*/
+esp_err_t ota_status_post_handler(httpd_req_t *req)
+{
+    ESP_LOGI(TAG, "OTA status handler called");
+
+    char resp_str[128];
+    sprintf(resp_str,"{\"ota_update_status\": %d, \"compile_time\": \"%s\", \"compile_date\": \"%s\"}", g_ota_update_status, __TIME__, __DATE__);
+
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, strlen(resp_str));
+    return ESP_OK;
+}
+
+/*
+function will receive the .bin file via the web page and handle the firmware update process
+*/
+esp_err_t ota_update_post_handler(httpd_req_t *req)
+{
+    ESP_LOGI(TAG, "OTA update handler called");
+    
+    esp_ota_handle_t ota_handle;
+
+    char ota_buffer[1024];
+    int content_length = req->content_len;
+    int content_received = 0;
+    int rcvd_len; 
+    bool b_req_body_started = false;
+    bool b_flash_success = false; 
+
+    const esp_partition_t *update_partition = esp_ota_get_next_update_partition(NULL);
+
+    do{
+
+        //receive data from client
+        rcvd_len = httpd_req_recv(req, ota_buffer, MIN(content_length, sizeof(ota_buffer)));
+        if (rcvd_len < 0) 
+        {
+
+            if (rcvd_len == HTTPD_SOCK_ERR_TIMEOUT) {
+                //timeout occurred
+                ESP_LOGW(TAG, "OTA update: Receive timeout");
+                continue;
+            }
+            ESP_LOGE(TAG, "OTA update: Error receiving data");
+            return ESP_FAIL;
+        }
+        ESP_LOGI(TAG, "OTA update: content received: %d  of %d ", content_received, content_length);
+            if (!b_req_body_started)
+            {
+                b_req_body_started = true;
+                //get location of .bin file content (remove web form data)
+                char *bin_start = strstr(ota_buffer, "\r\n\r\n")+4;
+                int bin_size = rcvd_len - (bin_start - ota_buffer);
+                ESP_LOGI(TAG," OTA update: Starting OTA update, size=%d", content_length);
+
+                esp_err_t err = esp_ota_begin(update_partition, OTA_SIZE_UNKNOWN, &ota_handle);
+                if (err != ESP_OK) {
+                    ESP_LOGE(TAG, "OTA update: esp_ota_begin failed, error=%d", err);
+                    return ESP_FAIL;
+                }
+                else{
+                    ESP_LOGI(TAG, "Writing to partition subtype %d at offset 0x%08x",
+                             update_partition->subtype, update_partition->address);
+                }
+                //write first chunk of data
+                esp_ota_write(ota_handle, bin_start, bin_size);
+                content_received += bin_size;
+            }
+            else{
+                //write subsequent chunks of data
+                esp_ota_write(ota_handle, ota_buffer, rcvd_len);
+                content_received += rcvd_len;
+            }
+        
+    }
+    while(rcvd_len > 0 && content_received < content_length); 
+    if (esp_ota_end(ota_handle) == ESP_OK) {
+        if (esp_ota_set_boot_partition(update_partition) == ESP_OK) {
+            const esp_partition_t *boot_partition = esp_ota_get_boot_partition();
+            ESP_LOGI(TAG, "OTA update: Next boot partition subtype %d at offset 0x%08x",
+                     boot_partition->subtype, boot_partition->address);
+            b_flash_success = true;
+        }
+        else{
+            ESP_LOGE(TAG, "OTA update: esp_ota_set_boot_partition failed!");
+            //b_flash_success = false;
+
+        }
+        ESP_LOGI(TAG, "OTA update: OTA update successful, rebooting to new firmware");
+    } 
+    else {
+        ESP_LOGE(TAG, "OTA update: esp_ota_end failed!");
+        //b_flash_success = false;
+    }
+    if(b_flash_success)
+    {
+        //send message to monitor task
+        http_server_send_message_to_queue(HTTP_OTA_UPDATE_SUCCESS);
+    }
+    else
+    {
+        //send message to monitor task
+        http_server_send_message_to_queue(HTTP_OTA_UPDATE_FAILED);
+    }
+    return ESP_OK;
+}
+/*
 set up default http server configuration
 */
 static httpd_handle_t http_server_configure(void)
@@ -134,7 +276,7 @@ static httpd_handle_t http_server_configure(void)
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
 
     //create HTTP server monitor task
-    //xTaskCreatePinnedToCore(http_server_monitor_task, "http_server_monitor_task", HTTP_SERVER_MONITOR_STACK_SIZE, NULL, HTTP_SERVER_MONITOR_TASK_PRIORITY, &http_server_monitor_task_handle, HTTP_SERVER_MONITOR_TASK_CORE_ID);
+    xTaskCreatePinnedToCore(http_server_monitor_task, "http_server_monitor_task", HTTP_SERVER_MONITOR_STACK_SIZE, NULL, HTTP_SERVER_MONITOR_TASK_PRIORITY, &http_server_monitor_task_handle, HTTP_SERVER_MONITOR_TASK_CORE_ID);
     
     //create message queue
     http_server_queue_handle = xQueueCreate(3, sizeof(http_server_queue_message_t));
@@ -213,6 +355,24 @@ static httpd_handle_t http_server_configure(void)
         };
         httpd_register_uri_handler(http_server_handle, &favicon_ico_uri);
 
+        
+        httpd_uri_t ota_update_uri = {
+            .uri       = "/OTAupdate",
+            .method    = HTTP_POST,
+            .handler   = ota_update_post_handler,
+            .user_ctx  = NULL
+        };
+        httpd_register_uri_handler(http_server_handle, &ota_update_uri);
+
+        httpd_uri_t ota_status_uri = {
+            .uri       = "/OTAstatus",
+            .method    = HTTP_POST,
+            .handler   = ota_status_post_handler,
+            .user_ctx  = NULL
+        };
+        httpd_register_uri_handler(http_server_handle, &ota_status_uri);
+
+
     //ESP_LOGI(TAG, "URI handlers registered successfully");
 
         return http_server_handle;
@@ -223,6 +383,7 @@ static httpd_handle_t http_server_configure(void)
         return NULL;
     }
 }
+
 
 void http_server_start(void)
 {
@@ -242,12 +403,12 @@ void http_server_stop(void)
         httpd_stop(http_server_handle);
         http_server_handle = NULL;
     }
-    // if (http_server_monitor_task_handle != NULL)
-    // {
-    //     ESP_LOGI(TAG, "Stopping HTTP server monitor task");
-    //     vTaskDelete(http_server_monitor_task_handle);
-    //     http_server_monitor_task_handle = NULL;
-    // }
+    if (http_server_monitor_task_handle)
+    {
+        ESP_LOGI(TAG, "Stopping HTTP server monitor task");
+        vTaskDelete(http_server_monitor_task_handle);
+        http_server_monitor_task_handle = NULL;
+    }
 }
 
 BaseType_t http_server_send_message_to_queue(http_server_msg_e msg_id)
@@ -263,4 +424,9 @@ BaseType_t http_server_send_message_to_queue(http_server_msg_e msg_id)
         ESP_LOGE(TAG, "HTTP server queue handle is NULL");
         return pdFAIL;
     }
+}
+
+void http_server_firmware_update_reset_callback(void *arg){
+    ESP_LOGI(TAG, "Timedout expired, restarting ESP32...");
+    esp_restart();
 }

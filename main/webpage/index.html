@@ -7,26 +7,59 @@
 		<script src='jquery-3.3.1.min.js'></script>
 		<link rel="stylesheet" href="app.css">
 		<script async src="app.js"></script>
-		<title>ESP32 Udemy Course</title>
+		<title>ESP32 IoT Control Panel</title>
 	</head>
 	<body>
-	<header>
-		<h1>ESP32 Application Development</h1>
-	</header>
-		
-	<div id="OTA">
-	<h2>ESP32 Firmware Update</h2>
-		<label id="latest_firmware_label">Latest Firmware: </label>
-		<div id="latest_firmware"></div> 
-		<input type="file" id="selected_file" accept=".bin" style="display: none;" onchange="getFileInfo()" />
-		<div class="buttons">
-			<input type="button" value="Select File" onclick="document.getElementById('selected_file').click();" />
-			<input type="button" value="Update Firmware" onclick="updateFirmware()" />
+		<div class="container">
+			<header class="header">
+				<div class="header-content">
+					<h1>ESP32 IoT Control Panel</h1>
+					<p class="subtitle">Firmware Management & Updates</p>
+				</div>
+			</header>
+
+			<main class="main-content">
+				<div class="card ota-card">
+					<div class="card-header">
+						<h2>🚀 Firmware Update</h2>
+						<p>Upload new firmware to your ESP32 device</p>
+					</div>
+
+					<div class="card-body">
+						<div class="firmware-info">
+							<label class="info-label">Latest Firmware:</label>
+							<div id="latest_firmware" class="info-value">-</div>
+						</div>
+
+						<div class="file-selection">
+							<input type="file" id="selected_file" accept=".bin" style="display: none;" onchange="getFileInfo()" />
+							<div class="file-input-area" onclick="document.getElementById('selected_file').click();">
+								<div class="file-icon">📁</div>
+								<div class="file-text">
+									<span class="file-label">Choose firmware file (.bin)</span>
+									<span class="file-hint">Click to select or drag and drop</span>
+								</div>
+							</div>
+							<div id="file_info" class="file-info"></div>
+						</div>
+
+						<div class="action-buttons">
+							<button type="button" class="btn btn-secondary" onclick="document.getElementById('selected_file').click();">
+								📂 Select File
+							</button>
+							<button type="button" class="btn btn-primary" onclick="updateFirmware()">
+								⚡ Update Firmware
+							</button>
+						</div>
+
+						<div id="ota_update_status" class="status-message"></div>
+					</div>
+				</div>
+			</main>
+
+			<footer class="footer">
+				<p>&copy; 2024 ESP32 IoT Project</p>
+			</footer>
 		</div>
-		<h4 id="file_info"></h4>	
-		<h4 id="ota_update_status"></h4>
-	</div>
-	<hr>
-		
 	</body>
-<html>
+</html>

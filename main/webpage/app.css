@@ -1,81 +1,306 @@
-
+/* Reset and base styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
 body {
-    background-color: #f1f1f1;
-    font-family: HelveticaNeueRegular, HelveticaNeue-Regular, "Helvetica Neue Regular", HelveticaNeue, "Helvetica Neue", Helvetica, Arial;
-    color: #0272B7;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  line-height: 1.6;
+  min-height: 100vh;
 }
 
-h1 {
-    display: block;
-    text-align: center;
-    margin: 0;
-    padding: 10px;
-    font-size: 1.7em;
-    color: #1d3557;
+/* Container */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
 }
 
-h2 {
-	font-size: 1.4em;
-    color: #1d3557;
+/* Header */
+.header {
+  text-align: center;
+  margin-bottom: 30px;
 }
 
-h3 {
-	font-size: 1.2em;
-    color: #1d3557;
+.header-content {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
-h4 {
-	font-size: 1em;
-    color: #1d3557;
+.header h1 {
+  color: #2c3e50;
+  font-size: 2.5em;
+  font-weight: 700;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-#latest_firmware, #latest_firmware_label {
-	display:inline;
-}
-#latest_firmware {
-	color: #1d3557;
-}	
-
-.buttons {
-    padding: 5px;
+.subtitle {
+  color: #7f8c8d;
+  font-size: 1.1em;
+  font-weight: 300;
 }
 
-input[type="button"] {
-	font-size: 12px;
-	border: 0;
-    line-height: 2;
-    padding: 0 5px;
-    text-align: center;
-    color: #ffffff;
-    text-shadow: 1px 1px 1px #000;
-    border-radius: 10px;
-    background-color: RGBA(106,125,144,0.35);
-    background-image: linear-gradient(to top left,
-                                      rgba(0, 0, 0, .2),
-                                      rgba(0, 0, 0, .2) 30%,
-                                      rgba(0, 0, 0, 0));
-    box-shadow: inset 2px 2px 3px rgba(255, 255, 255, .6),
-                inset -2px -2px 3px rgba(0, 0, 0, .6);
+/* Main content */
+.main-content {
+  display: flex;
+  justify-content: center;
 }
 
-input[type="button"]:hover {
-    background-color: RGBA(112,164,222,0.68);
+/* Card styles */
+.card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-input[type="button"]:active {
-    box-shadow: inset -2px -2px 3px rgba(255, 255, 255, .6),
-                inset 2px 2px 3px rgba(0, 0, 0, .6);
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
 }
 
+.card-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 25px;
+  text-align: center;
+}
 
+.card-header h2 {
+  font-size: 1.8em;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
 
+.card-header p {
+  opacity: 0.9;
+  font-size: 1em;
+}
 
+.card-body {
+  padding: 30px;
+}
 
+/* Firmware info */
+.firmware-info {
+  display: flex;
+  align-items: center;
+  margin-bottom: 25px;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 10px;
+  border-left: 4px solid #667eea;
+}
 
+.info-label {
+  font-weight: 600;
+  color: #2c3e50;
+  margin-right: 15px;
+  font-size: 1.1em;
+}
 
+.info-value {
+  color: #667eea;
+  font-weight: 500;
+  font-family: 'Courier New', monospace;
+}
 
+/* File selection */
+.file-selection {
+  margin-bottom: 25px;
+}
 
+.file-input-area {
+  border: 2px dashed #cbd5e0;
+  border-radius: 12px;
+  padding: 30px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: #f8f9fa;
+  margin-bottom: 15px;
+}
 
+.file-input-area:hover {
+  border-color: #667eea;
+  background: #edf2f7;
+  transform: scale(1.02);
+}
 
+.file-icon {
+  font-size: 3em;
+  margin-bottom: 10px;
+  opacity: 0.7;
+}
 
+.file-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.file-label {
+  font-weight: 600;
+  color: #2c3e50;
+  font-size: 1.1em;
+}
+
+.file-hint {
+  color: #718096;
+  font-size: 0.9em;
+}
+
+.file-info {
+  background: #e6fffa;
+  border: 1px solid #b2f5ea;
+  border-radius: 8px;
+  padding: 12px;
+  color: #234e52;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Action buttons */
+.action-buttons {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 25px;
+  justify-content: center;
+}
+
+.btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 25px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e0 100%);
+  color: #4a5568;
+}
+
+.btn-secondary:hover {
+  background: linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%);
+}
+
+/* Status message */
+.status-message {
+  text-align: center;
+  padding: 15px;
+  border-radius: 10px;
+  font-weight: 500;
+  min-height: 20px;
+  transition: all 0.3s ease;
+}
+
+.status-message:empty {
+  display: none;
+}
+
+.status-uploading {
+  background: #e6f7ff;
+  border: 1px solid #b3e0ff;
+  color: #0066cc;
+}
+
+.status-success {
+  background: #f0fff4;
+  border: 1px solid #c6f6d5;
+  color: #22543d;
+}
+
+.status-error {
+  background: #fed7d7;
+  border: 1px solid #feb2b2;
+  color: #742a2a;
+}
+
+.status-countdown {
+  background: #fef5e7;
+  border: 1px solid #fbd38d;
+  color: #744210;
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.status-rebooting {
+  background: #e6fffa;
+  border: 1px solid #b2f5ea;
+  color: #234e52;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  margin-top: 30px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9em;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .container {
+    padding: 15px;
+  }
+
+  .header h1 {
+    font-size: 2em;
+  }
+
+  .action-buttons {
+    flex-direction: column;
+  }
+
+  .btn {
+    width: 100%;
+  }
+
+  .file-input-area {
+    padding: 20px;
+  }
+}
+
+/* Animation for status updates */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.status-message {
+  animation: fadeIn 0.3s ease;
+}
