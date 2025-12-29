@@ -8,7 +8,7 @@
 #include "sys/param.h"
 #include "wifi_app.h"
 #include "http_server.h"
-
+#include "DHT22.h"
 static const char *TAG = "http_server";
 
 //HTTP server task handle
@@ -168,6 +168,27 @@ esp_err_t ota_status_post_handler(httpd_req_t *req)
 
     char resp_str[128];
     sprintf(resp_str,"{\"ota_update_status\": %d, \"compile_time\": \"%s\", \"compile_date\": \"%s\"}", g_ota_update_status, __TIME__, __DATE__);
+
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, strlen(resp_str));
+    return ESP_OK;
+}
+
+/*
+Sensor data handler responds with temperature and humidity readings
+*/
+esp_err_t sensor_data_get_handler(httpd_req_t *req)
+{
+    ESP_LOGI(TAG, "Sensor data handler called");
+
+    extern float getTemperature();
+    extern float getHumidity();
+
+    float temperature = getTemperature();
+    float humidity = getHumidity();
+
+    char resp_str[128];
+    sprintf(resp_str,"{\"temperature\": %.1f, \"humidity\": %.1f}", temperature, humidity);
 
     httpd_resp_set_type(req, "application/json");
     httpd_resp_send(req, resp_str, strlen(resp_str));
@@ -371,6 +392,14 @@ static httpd_handle_t http_server_configure(void)
             .user_ctx  = NULL
         };
         httpd_register_uri_handler(http_server_handle, &ota_status_uri);
+
+        httpd_uri_t sensor_data_uri = {
+            .uri       = "/sensordata",
+            .method    = HTTP_GET,
+            .handler   = sensor_data_get_handler,
+            .user_ctx  = NULL
+        };
+        httpd_register_uri_handler(http_server_handle, &sensor_data_uri);
 
 
     //ESP_LOGI(TAG, "URI handlers registered successfully");

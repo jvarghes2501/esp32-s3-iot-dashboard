@@ -4,6 +4,7 @@
 #include "freertos/task.h"
 #include "nvs_flash.h"
 #include "wifi_app.h"
+#include "DHT22.h"
 void app_main(void)
 {
     
@@ -13,6 +14,8 @@ void app_main(void)
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+
+    //running tasks
     wifi_app_start();
-    
+    DHT22_task_start();
 }

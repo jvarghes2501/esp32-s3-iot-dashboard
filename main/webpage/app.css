@@ -51,7 +51,11 @@ body {
 /* Main content */
 .main-content {
   display: flex;
+  flex-direction: column;
+  gap: 30px;
   justify-content: center;
+  max-width: 1000px;
+  margin: 0 auto;
 }
 
 /* Card styles */
@@ -218,50 +222,57 @@ body {
   background: linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%);
 }
 
-/* Status message */
-.status-message {
-  text-align: center;
-  padding: 15px;
-  border-radius: 10px;
+/* Sensor readings */
+.sensor-readings {
+  display: flex;
+  gap: 30px;
+  justify-content: center;
+  margin-bottom: 25px;
+}
+
+.sensor-item {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  min-width: 200px;
+}
+
+.sensor-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.sensor-icon {
+  font-size: 2.5em;
+  margin-right: 15px;
+}
+
+.sensor-data {
+  display: flex;
+  flex-direction: column;
+}
+
+.sensor-label {
+  font-size: 0.9em;
+  color: rgba(255, 255, 255, 0.8);
   font-weight: 500;
-  min-height: 20px;
-  transition: all 0.3s ease;
+  margin-bottom: 5px;
 }
 
-.status-message:empty {
-  display: none;
+.sensor-value {
+  font-size: 1.8em;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-.status-uploading {
-  background: #e6f7ff;
-  border: 1px solid #b3e0ff;
-  color: #0066cc;
-}
-
-.status-success {
-  background: #f0fff4;
-  border: 1px solid #c6f6d5;
-  color: #22543d;
-}
-
-.status-error {
-  background: #fed7d7;
-  border: 1px solid #feb2b2;
-  color: #742a2a;
-}
-
-.status-countdown {
-  background: #fef5e7;
-  border: 1px solid #fbd38d;
-  color: #744210;
-  font-size: 1.1em;
-  font-weight: 600;
-}
-
-.status-rebooting {
-  background: #e6fffa;
-  border: 1px solid #b2f5ea;
-  color: #234e52;
+.sensor-controls {
+  display: flex;
+  justify-content: center;
 }
 
 /* Footer */
@@ -292,6 +303,19 @@ body {
 
   .file-input-area {
     padding: 20px;
+  }
+
+  .sensor-readings {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .sensor-item {
+    min-width: auto;
+  }
+
+  .main-content {
+    gap: 20px;
   }
 }
 

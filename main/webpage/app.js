@@ -9,6 +9,9 @@ var otaTimerVar = null;
  */
 $(document).ready(function () {
   getUpdateStatus();
+  getSensorData();
+  // Update sensor data every 30 seconds
+  setInterval(getSensorData, 5000);
 });
 
 /**
@@ -34,7 +37,8 @@ function updateFirmware() {
     var file = fileSelect.files[0];
     formData.set("file", file, file.name);
     var statusElement = document.getElementById("ota_update_status");
-    statusElement.innerHTML = "Uploading " + file.name + ", Firmware Update in Progress...";
+    statusElement.innerHTML =
+      "Uploading " + file.name + ", Firmware Update in Progress...";
     statusElement.className = "status-message status-uploading";
 
     // Http Request
@@ -48,7 +52,7 @@ function updateFirmware() {
     var statusElement = document.getElementById("ota_update_status");
     statusElement.innerHTML = "Please select a file first";
     statusElement.className = "status-message status-error";
-    setTimeout(function() {
+    setTimeout(function () {
       statusElement.innerHTML = "";
       statusElement.className = "status-message";
     }, 3000);
@@ -86,7 +90,8 @@ function getUpdateStatus() {
     // If flashing was complete it will return a 1, else -1
     // A return of 0 is just for information on the Latest Firmware request
     if (response.ota_update_status == 1) {
-      statusElement.innerHTML = "✅ Firmware update successful! Device will reboot...";
+      statusElement.innerHTML =
+        "✅ Firmware update successful! Device will reboot...";
       statusElement.className = "status-message status-success";
       // Set the countdown timer time
       seconds = 10;
@@ -109,17 +114,47 @@ function getUpdateStatus() {
 function otaRebootTimer() {
   var statusElement = document.getElementById("ota_update_status");
   statusElement.innerHTML =
-    "🔄 OTA Firmware Update Complete. This page will close shortly, Rebooting in: " + seconds;
+    "🔄 OTA Firmware Update Complete. This page will close shortly, Rebooting in: " +
+    seconds;
   statusElement.className = "status-message status-countdown";
 
   if (--seconds == 0) {
     clearTimeout(otaTimerVar);
     statusElement.innerHTML = "🔄 Rebooting device...";
     statusElement.className = "status-message status-rebooting";
-    setTimeout(function() {
+    setTimeout(function () {
       window.location.reload();
     }, 1000);
   } else {
     otaTimerVar = setTimeout(otaRebootTimer, 1000);
   }
+}
+
+/**
+ * Fetches and displays sensor data (temperature and humidity).
+ */
+function getSensorData() {
+  var xhr = new XMLHttpRequest();
+  var requestURL = "/sensordata";
+  xhr.open("GET", requestURL, true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState == 4 && xhr.status == 200) {
+      try {
+        var response = JSON.parse(xhr.responseText);
+        document.getElementById("temperature").innerHTML =
+          response.temperature.toFixed(1) + " °C";
+        document.getElementById("humidity").innerHTML =
+          response.humidity.toFixed(1) + " %";
+      } catch (e) {
+        console.error("Error parsing sensor data:", e);
+        document.getElementById("temperature").innerHTML = "-- °C";
+        document.getElementById("humidity").innerHTML = "-- %";
+      }
+    } else if (xhr.readyState == 4) {
+      console.error("Failed to fetch sensor data:", xhr.status);
+      document.getElementById("temperature").innerHTML = "-- °C";
+      document.getElementById("humidity").innerHTML = "-- %";
+    }
+  };
+  xhr.send();
 }

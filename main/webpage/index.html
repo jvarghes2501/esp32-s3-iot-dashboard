@@ -19,6 +19,39 @@
 			</header>
 
 			<main class="main-content">
+				<div class="card sensor-card">
+					<div class="card-header">
+						<h2>🌡️ Environmental Sensors</h2>
+						<p>Real-time temperature and humidity readings</p>
+					</div>
+
+					<div class="card-body">
+						<div class="sensor-readings">
+							<div class="sensor-item">
+								<div class="sensor-icon">🌡️</div>
+								<div class="sensor-data">
+									<div class="sensor-label">Temperature</div>
+									<div class="sensor-value" id="temperature">-- °C</div>
+								</div>
+							</div>
+
+							<div class="sensor-item">
+								<div class="sensor-icon">💧</div>
+								<div class="sensor-data">
+									<div class="sensor-label">Humidity</div>
+									<div class="sensor-value" id="humidity">-- %</div>
+								</div>
+							</div>
+						</div>
+
+						<div class="sensor-controls">
+							<button type="button" class="btn btn-secondary" onclick="getSensorData()">
+								🔄 Refresh Data
+							</button>
+						</div>
+					</div>
+				</div>
+
 				<div class="card ota-card">
 					<div class="card-header">
 						<h2>🚀 Firmware Update</h2>
