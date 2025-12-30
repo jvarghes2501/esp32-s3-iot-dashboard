@@ -18,6 +18,7 @@ static wifi_connected_event_callback_t wifi_connected_callback;
 //holds the wifi configuration
 wifi_config_t *wifi_config = NULL;
 
+//retry count for wifi connection attempts
 static int g_wifi_retry_count;
 
 //queue handle for manipulation of wifi application task queue
@@ -58,16 +59,16 @@ static void wifi_app_event_handler(void* arg, esp_event_base_t event_base,
                 break;
             case WIFI_EVENT_STA_DISCONNECTED:
                 ESP_LOGI(TAG, "WiFi STA disconnected");
-                // wifi_event_sta_disconnected_t *disconn = (wifi_event_sta_disconnected_t *)malloc(sizeof(wifi_event_sta_disconnected_t));
-                // *disconn = *((wifi_event_sta_disconnected_t *)event_data);
-                // if (g_wifi_retry_count < WIFI_RETRY_MAX_COUNT) {
-                //     ESP_LOGI(TAG, "Retrying to connect to AP");
-                //     esp_wifi_connect();
-                //     g_wifi_retry_count++;
-                // } else {
-                //     ESP_LOGI(TAG, "Max retry count reached, giving up");
-                //     wifi_app_send_message(WIFI_APP_MSG_STA_DISCONNECTED);
-                // }
+                wifi_event_sta_disconnected_t *disconn = (wifi_event_sta_disconnected_t *)malloc(sizeof(wifi_event_sta_disconnected_t));
+                *disconn = *((wifi_event_sta_disconnected_t *)event_data);
+                if (g_wifi_retry_count < WIFI_RETRY_MAX_COUNT) {
+                    ESP_LOGI(TAG, "Retrying to connect to AP");
+                    esp_wifi_connect();
+                    g_wifi_retry_count++;
+                } else {
+                    ESP_LOGI(TAG, "Max retry count reached, giving up");
+                    wifi_app_send_message(WIFI_APP_MSG_STA_DISCONNECTED);
+                }
                 break;
             default:
                 break;
@@ -77,7 +78,7 @@ static void wifi_app_event_handler(void* arg, esp_event_base_t event_base,
             case IP_EVENT_STA_GOT_IP:
                 ESP_LOGI(TAG, "WiFi STA got IP");
                 //g_wifi_retry_count = 0;
-                //wifi_app_send_message(WIFI_APP_MSG_STA_CONNECTED_GOT_IP);
+                wifi_app_send_message(WIFI_APP_MSG_STA_CONNECTED_GOT_IP);
                 break;
             default:
                 break;
@@ -205,10 +206,18 @@ static void wifi_app_task (void *pvParameters)
                     break;
                 case WIFI_APP_MSG_CONNECTING_FROM_HTTP_SERVER:
                     ESP_LOGI(TAG, "Connecting to AP from HTTP server request...");
+                    wifi_app_connect_to_ap();
+                    g_wifi_retry_count = 0; 
+                    http_server_send_message_to_queue(HTTP_WIFI_CONNECTED_INIT);
                     break;
                 case WIFI_APP_MSG_STA_CONNECTED_GOT_IP:
                     ESP_LOGI(TAG, "STA connected and got IP");
-                    //rgb_wifi_connected();
+                    rgb_wifi_connected();
+                    http_server_send_message_to_queue(HTTP_WIFI_CONNECT_SUCCESS);
+                    break;
+                case WIFI_APP_MSG_STA_DISCONNECTED:
+                    ESP_LOGI(TAG, "STA disconnected");                
+                    http_server_send_message_to_queue(HTTP_WIFI_CONNECT_FAILED);
                     break;
                 default:
                     ESP_LOGW(TAG, "Unknown message ID received in WiFi app task");
@@ -225,6 +234,10 @@ BaseType_t wifi_app_send_message(wifi_app_msg_id_t msg_id)
     return xQueueSend(wifi_app_task_queue_handle, &msg, portMAX_DELAY);
 }
 
+wifi_config_t* wifi_app_get_wifi_config(void)
+{
+    return wifi_config;
+}
 void wifi_app_start(void)
 {
     ESP_LOGI(TAG, "Starting WiFi application task...");
@@ -234,6 +247,10 @@ void wifi_app_start(void)
 
     //disable default wifi logging messages
     esp_log_level_set("wifi", ESP_LOG_NONE);
+
+    //allocate memory for wifi configuration
+    wifi_config = (wifi_config_t*)malloc(sizeof(wifi_config_t));
+    memset(wifi_config, 0x00, sizeof(wifi_config_t));
 
     wifi_app_task_queue_handle = xQueueCreate(3, sizeof(wifi_app_msg_t));
     xTaskCreatePinnedToCore(&wifi_app_task, "wifi_app_task", WIFI_APP_TASK_STACK_SIZE, NULL, WIFI_APP_TASK_PRIORITY, NULL, WIFI_APP_TASK_CORE_ID);

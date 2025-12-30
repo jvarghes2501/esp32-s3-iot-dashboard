@@ -42,7 +42,8 @@ typedef enum {
     WIFI_APP_MSG_STA_CONNECTED_GOT_IP, 
     WIFI_APP_MSG_USER_REQUESTED_STA_DISCONNECT,
     WIFI_APP_MSG_LOAD_SAVED_CREDENTIALS,
-    WIFI_APP_MSG_STA_DISCONNECTED
+    WIFI_APP_MSG_STA_DISCONNECTED,
+    WIFI_APP_MSG_CONNECT_TO_AP_WITH_CREDENTIALS
 } wifi_app_msg_id_t;
 
 /*
@@ -50,6 +51,8 @@ Message queue structure for wifi application tasks
 */
 typedef struct {
     wifi_app_msg_id_t msg_id;
+    char ssid[MAX_SSID_LENGTH];
+    char password[MAX_PASSWORD_LENGTH];
 } wifi_app_msg_t;
 
 

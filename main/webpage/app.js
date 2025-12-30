@@ -10,8 +10,11 @@ var otaTimerVar = null;
 $(document).ready(function () {
   getUpdateStatus();
   getSensorData();
+  getWifiStatus();
   // Update sensor data every 30 seconds
   setInterval(getSensorData, 5000);
+  // Update WiFi status every 10 seconds
+  setInterval(getWifiStatus, 10000);
 });
 
 /**
@@ -154,6 +157,98 @@ function getSensorData() {
       console.error("Failed to fetch sensor data:", xhr.status);
       document.getElementById("temperature").innerHTML = "-- °C";
       document.getElementById("humidity").innerHTML = "-- %";
+    }
+  };
+  xhr.send();
+}
+
+/**
+ * Connects to a WiFi network using provided SSID and password.
+ */
+function connectToWifi() {
+  var ssid = document.getElementById("ssid").value;
+  var password = document.getElementById("password").value;
+
+  if (!ssid || !password) {
+    var statusElement = document.getElementById("wifi_status");
+    statusElement.innerHTML = "Please enter both SSID and password";
+    statusElement.className = "status-message status-error";
+    setTimeout(function () {
+      statusElement.innerHTML = "";
+      statusElement.className = "status-message";
+    }, 3000);
+    return;
+  }
+
+  var statusElement = document.getElementById("wifi_status");
+  statusElement.innerHTML = "Connecting to " + ssid + "...";
+  statusElement.className = "status-message status-uploading";
+
+  var xhr = new XMLHttpRequest();
+  var requestURL = "/connectwifi";
+  xhr.open("POST", requestURL, true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState == 4) {
+      if (xhr.status == 200) {
+        try {
+          var response = JSON.parse(xhr.responseText);
+          if (response.status === "success") {
+            statusElement.innerHTML = "✅ Connected to " + ssid + " successfully!";
+            statusElement.className = "status-message status-success";
+            setTimeout(function () {
+              statusElement.innerHTML = "";
+              statusElement.className = "status-message";
+            }, 5000);
+          } else {
+            statusElement.innerHTML = "❌ Failed to connect: " + response.message;
+            statusElement.className = "status-message status-error";
+          }
+        } catch (e) {
+          statusElement.innerHTML = "❌ Error parsing response";
+          statusElement.className = "status-message status-error";
+        }
+      } else {
+        statusElement.innerHTML = "❌ Connection failed";
+        statusElement.className = "status-message status-error";
+      }
+    }
+  };
+
+  var data = JSON.stringify({ ssid: ssid, password: password });
+  xhr.send(data);
+}
+
+/**
+ * Fetches and displays the current WiFi connection status.
+ */
+function getWifiStatus() {
+  var xhr = new XMLHttpRequest();
+  var requestURL = "/wifistatus";
+  xhr.open("GET", requestURL, true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState == 4 && xhr.status == 200) {
+      try {
+        var response = JSON.parse(xhr.responseText);
+        document.getElementById("connection_status").innerHTML = response.status;
+        document.getElementById("connected_ssid").innerHTML = response.ssid || "-";
+        if (response.rssi !== 0) {
+          document.getElementById("signal_strength").innerHTML = response.rssi + " dBm";
+        } else {
+          document.getElementById("signal_strength").innerHTML = "-";
+        }
+      } catch (e) {
+        console.error("Error parsing WiFi status:", e);
+        document.getElementById("connection_status").innerHTML = "Error";
+        document.getElementById("connected_ssid").innerHTML = "-";
+        document.getElementById("signal_strength").innerHTML = "-";
+      }
+    } else if (xhr.readyState == 4) {
+      console.error("Failed to fetch WiFi status:", xhr.status);
+      document.getElementById("connection_status").innerHTML = "Error";
+      document.getElementById("connected_ssid").innerHTML = "-";
+      document.getElementById("signal_strength").innerHTML = "-";
     }
   };
   xhr.send();

@@ -6,6 +6,7 @@
 #include "freertos/queue.h"
 #include "esp_ota_ops.h"
 #include "sys/param.h"
+#include "cJSON.h"
 #include "wifi_app.h"
 #include "http_server.h"
 #include "DHT22.h"
@@ -20,9 +21,11 @@ static TaskHandle_t http_server_monitor_task_handle = NULL;
 //queue handle for main events handling
 static QueueHandle_t http_server_queue_handle = NULL;
 
-
 //firmware update status
 static int g_ota_update_status = OTA_UPDATE_PENDING;
+
+//wifi connection status
+static int g_wifi_connection_status = NONE;
 
 /*
 ESP32 timer config
@@ -80,12 +83,15 @@ static void http_server_monitor_task(void *pvParameters)
             {
                 case HTTP_WIFI_CONNECTED_INIT:
                     ESP_LOGI(TAG, "HTTP server monitor task: WIFI connected, starting HTTP server");
+                    g_wifi_connection_status = HTTP_SERVER_WIFI_STATUS_CONNECTING;
                     break;
                 case HTTP_WIFI_CONNECT_SUCCESS:
                     ESP_LOGI(TAG, "HTTP server monitor task: WIFI connection success");
+                    g_wifi_connection_status = HTTP_SERVER_WIFI_STATUS_CONNECT_SUCCESS;
                     break;
                 case HTTP_WIFI_CONNECT_FAILED:
                     ESP_LOGI(TAG, "HTTP server monitor task: WIFI connection failed, stopping HTTP server");
+                    g_wifi_connection_status = HTTP_SERVER_WIFI_STATUS_CONNECT_FAILED;
                     break;
                 case HTTP_OTA_UPDATE_SUCCESS:
                     ESP_LOGI(TAG, "HTTP server monitor task: OTA update success");
@@ -288,6 +294,101 @@ esp_err_t ota_update_post_handler(httpd_req_t *req)
     }
     return ESP_OK;
 }
+
+/*
+WiFi connect handler receives SSID and password from web page and attempts to connect
+*/
+esp_err_t wifi_connect_post_handler(httpd_req_t *req)
+{
+    ESP_LOGI(TAG, "WiFi connect handler called");
+
+    char buf[256];
+    int ret, remaining = req->content_len;
+
+    // Read the request body
+    if (remaining >= sizeof(buf)) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Request too large");
+        return ESP_FAIL;
+    }
+
+    ret = httpd_req_recv(req, buf, remaining);
+    if (ret <= 0) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Failed to read request");
+        return ESP_FAIL;
+    }
+
+    buf[ret] = '\0'; // Null terminate
+
+    // Parse JSON
+    cJSON *root = cJSON_Parse(buf);
+    if (root == NULL) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid JSON");
+        return ESP_FAIL;
+    }
+
+    cJSON *ssid_json = cJSON_GetObjectItem(root, "ssid");
+    cJSON *password_json = cJSON_GetObjectItem(root, "password");
+
+    if (!cJSON_IsString(ssid_json) || !cJSON_IsString(password_json)) {
+        cJSON_Delete(root);
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Missing ssid or password");
+        return ESP_FAIL;
+    }
+
+    const char *ssid = ssid_json->valuestring;
+    const char *password = password_json->valuestring;
+
+    ESP_LOGI(TAG, "Attempting to connect to SSID: %s", ssid);
+
+    // Here we would call a function to connect to the WiFi
+
+    wifi_config_t* wifi_config = wifi_app_get_wifi_config();
+    memset(wifi_config, 0x00, sizeof(wifi_config_t));
+    memcpy(wifi_config->sta.ssid, ssid, strlen(ssid));
+    memcpy(wifi_config->sta.password, password, strlen(password));
+    wifi_app_send_message(WIFI_APP_MSG_CONNECTING_FROM_HTTP_SERVER);
+
+    char resp_str[128];
+    sprintf(resp_str, "{\"status\": \"success\", \"message\": \"Connecting to %s\"}", ssid);
+
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, strlen(resp_str));
+
+    cJSON_Delete(root);
+    return ESP_OK;
+}
+
+/*
+WiFi status handler returns current WiFi connection status
+*/
+esp_err_t wifi_status_get_handler(httpd_req_t *req)
+{
+    ESP_LOGI(TAG, "WiFi status handler called");
+
+    wifi_ap_record_t ap_info;
+    esp_err_t ret = esp_wifi_sta_get_ap_info(&ap_info);
+
+    char ssid[33] = "";
+    int rssi = 0;
+    char status_str[20] = "";
+
+    if (ret == ESP_OK) {
+        memcpy(ssid, ap_info.ssid, sizeof(ap_info.ssid));
+        ssid[sizeof(ap_info.ssid)] = '\0';
+        rssi = ap_info.rssi;
+        strcpy(status_str, "connected");
+    } else {
+        strcpy(status_str, "disconnected");
+    }
+
+    char resp_str[256];
+    sprintf(resp_str, "{\"status\": \"%s\", \"ssid\": \"%s\", \"rssi\": %d}", status_str, ssid, rssi);
+
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_send(req, resp_str, strlen(resp_str));
+    return ESP_OK;
+}
+
 /*
 set up default http server configuration
 */
@@ -400,6 +501,22 @@ static httpd_handle_t http_server_configure(void)
             .user_ctx  = NULL
         };
         httpd_register_uri_handler(http_server_handle, &sensor_data_uri);
+
+        httpd_uri_t wifi_connect_uri = {
+            .uri       = "/connectwifi",
+            .method    = HTTP_POST,
+            .handler   = wifi_connect_post_handler,
+            .user_ctx  = NULL
+        };
+        httpd_register_uri_handler(http_server_handle, &wifi_connect_uri);
+
+        httpd_uri_t wifi_status_uri = {
+            .uri       = "/wifistatus",
+            .method    = HTTP_GET,
+            .handler   = wifi_status_get_handler,
+            .user_ctx  = NULL
+        };
+        httpd_register_uri_handler(http_server_handle, &wifi_status_uri);
 
 
     //ESP_LOGI(TAG, "URI handlers registered successfully");

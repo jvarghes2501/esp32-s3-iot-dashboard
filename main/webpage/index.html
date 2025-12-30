@@ -19,6 +19,50 @@
 			</header>
 
 			<main class="main-content">
+				<div class="card wifi-card">
+					<div class="card-header">
+						<h2>📶 WiFi Connection</h2>
+						<p>Connect to a WiFi network</p>
+					</div>
+
+					<div class="card-body">
+						<div class="wifi-form">
+							<div class="form-group">
+								<label for="ssid">SSID (Network Name)</label>
+								<input type="text" id="ssid" placeholder="Enter WiFi SSID" required>
+							</div>
+
+							<div class="form-group">
+								<label for="password">Password</label>
+								<input type="password" id="password" placeholder="Enter WiFi Password" required>
+							</div>
+
+							<div class="action-buttons">
+								<button type="button" class="btn btn-primary" onclick="connectToWifi()">
+									🔗 Connect
+								</button>
+							</div>
+						</div>
+
+						<div class="wifi-status-display">
+							<div class="status-info">
+								<label class="info-label">Connection Status:</label>
+								<div id="connection_status" class="info-value">Checking...</div>
+							</div>
+							<div class="status-info">
+								<label class="info-label">Connected SSID:</label>
+								<div id="connected_ssid" class="info-value">-</div>
+							</div>
+							<div class="status-info">
+								<label class="info-label">Signal Strength:</label>
+								<div id="signal_strength" class="info-value">-</div>
+							</div>
+						</div>
+
+						<div id="wifi_status" class="status-message"></div>
+					</div>
+				</div>
+
 				<div class="card sensor-card">
 					<div class="card-header">
 						<h2>🌡️ Environmental Sensors</h2>

@@ -24,6 +24,15 @@ typedef enum
     HTTP_OTA_UPDATE_FAILED
 } http_server_msg_e; 
 
+
+/*Connection status for wifi*/
+typedef enum
+{
+    NONE=0,
+    HTTP_SERVER_WIFI_STATUS_CONNECTING,
+    HTTP_SERVER_WIFI_STATUS_CONNECT_SUCCESS,
+    HTTP_SERVER_WIFI_STATUS_CONNECT_FAILED
+} http_server_wifi_status_e;
 /*
 message queue structure
 */
