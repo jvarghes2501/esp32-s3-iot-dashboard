@@ -1,79 +1,64 @@
-# _LEDC Basic Example_
+# ESP32-S3 IoT Control Panel
 
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+A web-based control panel for ESP32-S3 featuring Wi‑Fi provisioning, sensor monitoring, and OTA firmware updates. The device hosts its own webpage (HTML/CSS/JS embedded in firmware) so users can connect, configure Wi‑Fi, view sensor readings, and upload new firmware directly from a browser.
 
-This example shows how to use the LEDC to generate a PWM signal using the `LOW SPEED` mode.
-To use `HIGH SPEED` mode check if the selected SoC supports this mode.
+## Features
 
-## How to use example
+- Wi‑Fi provisioning via web UI (station mode connect)
+- OTA firmware updates from the browser
+- Environmental sensing (DHT22 temperature/humidity)
+- Status indicators for Wi‑Fi connection, signal strength, and sensor values
+- Lightweight HTTP server serving embedded assets (index.html, app.css, app.js)
 
-### Hardware Required
+## Project Structure (key parts)
 
-* A development board with ESP32, ESP32-S2, ESP32-C3 or ESP32-S3 SoC (e.g., ESP32-DevKitC, ESP-WROVER-KIT, etc.)
-* A USB cable for power supply and programming
+- main/
+  - main.c — app entry, starts Wi‑Fi and sensor tasks
+  - wifi_app.\* — Wi‑Fi provisioning, event handling, HTTP bridge
+  - http_server.\* — Embedded web server and endpoints for OTA, Wi‑Fi, sensors
+  - DHT22.\* — temperature/humidity sensor driver and task
+  - webpage/ — embedded frontend (index.html, app.css, app.js, jquery)
+- CMakeLists.txt / Makefile — build entry points
+- sdkconfig — ESP-IDF configuration
 
-Connect the GPIO to an oscilloscope to see the generated signal:
+## Requirements
 
-|ledc channel| GPIO  |
-|:----------:|:-----:|
-| Channel 0  | GPIO5 |
+- ESP32-S3 development board
+- ESP-IDF (v5+ recommended) installed and in PATH
+- DHT22 sensor wired to the configured GPIO (see DHT22.c for pin)
 
-### Configure the project
-
-The example uses fixed PWM frequency of 5 kHz, duty cycle in 50%, and output GPIO pin. To change them, adjust `LEDC_FREQUENCY`, `LEDC_DUTY`, `LEDC_OUTPUT_IO` macros at the top of ledc_basic_example_main.c.
-
-Depending on the selected `LEDC_FREQUENCY`, you will need to change the `LEDC_DUTY_RES`.
-
-To dynamically set the duty and frequency, you can use the following functions:
-
-To set the frequency to 2.5 kHZ i.e:
-
-```c
-ledc_set_freq(LEDC_MODE, LEDC_TIMER, 2500);
-```
-
-Now set the duty to 100% i.e:
-
-```c
-ledc_set_duty(LEDC_MODE, LEDC_CHANNEL, 8192);
-ledc_update_duty(LEDC_MODE, LEDC_CHANNEL);
-```
-
-To change the duty cycle you need to calculate the duty range according to the duty resolution.
-
-If duty resolution is 13 bits:
-
-Duty range: `0 to (2 ** 13) = 8192` where 0 is 0% and 8192 is 100%.
-
-### Build and Flash
-
-* [ESP-IDF Getting Started Guide](https://idf.espressif.com/)
-
-Build the project and flash it to the board, then run monitor tool to view serial output:
+## Build & Flash
 
 ```bash
-idf.py -p PORT flash monitor
+idf.py set-target esp32s3
+idf.py build
+idf.py -p <PORT> flash monitor
 ```
 
-(To exit the serial monitor, type ``Ctrl-]``.)
+Replace `<PORT>` with your serial port (e.g., COM3 on Windows). Exit monitor with `Ctrl+]`.
 
-See the Getting Started Guide for full steps to configure and use ESP-IDF to build projects.
+## Using the Web UI
 
-## Example Output
+1. Power and flash the device.
+2. Connect to the device’s AP or ensure it joins your network (per wifi_app configuration).
+3. Open a browser to the device IP (shown in the serial monitor on connect).
+4. Use the UI to:
+   - Enter SSID/password and connect
+   - View temperature/humidity
+   - Upload new firmware via OTA
 
-Running this example, you will see the PWM signal with a duty cycle of 50%.
+### Screenshots
 
-![PWM](image/ledc_pwm_signal.png)
+![Web UI - WiFi Connection](pics/pic1.png)
+
+![Web UI - Sensor Data & Firmware Update](pics/pic2.png)
 
 ## Troubleshooting
 
-* Duty Resolution
+- If Wi‑Fi fails to connect, verify credentials and signal strength; watch serial logs for errors.
+- If OTA upload fails, ensure the BIN fits the partition layout and keep the browser tab open during upload.
+- Sensor reads `--`: check wiring/pin config and power for the DHT22.
 
-    * If you get the following error log `ledc: requested frequency and duty resolution can not be achieved, try reducing freq_hz or duty_resolution.` you need to change the `LEDC_DUTY_RES` to a lower resolution and change the range of the duty.
+## License
 
-* Programming fail
-
-    * Hardware connection is not correct: run `idf.py -p PORT monitor`, and reboot your board to see if there are any output logs.
-    * The baud rate for downloading is too high: lower your baud rate in the `menuconfig` menu, and try again.
-
-For any technical queries, please open an [issue](https://github.com/espressif/esp-idf/issues) on GitHub. We will get back to you soon.
+This project is provided as-is; check included source headers for license terms.
